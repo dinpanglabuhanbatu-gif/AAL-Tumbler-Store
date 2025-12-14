@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAL Tumbler Store</title>
+<style>
+*{box-sizing:border-box;font-family:Arial;margin:0;padding:0}
+body{background:#f5f5f5}
+
+/* HEADER */
+header{background:#ee4d2d;color:#fff;padding:12px 20px}
+.header{display:flex;align-items:center;gap:12px}
+.header img{height:28px}
+.header b{font-size:18px}
+.header .backBtn{cursor:pointer;font-size:18px}
+.header input{flex:1;padding:8px;border:none;border-radius:4px}
+.header button{padding:8px 14px;border:none;background:#fb5533;color:#fff;border-radius:4px;cursor:pointer}
+.header .menu{cursor:pointer;white-space:nowrap;position:relative;margin-left:8px}
+.badge{
+  position:absolute;
+  top:-6px;
+  right:-10px;
+  background:#fb5533;
+  color:#fff;
+  border-radius:50%;
+  padding:2px 6px;
+  font-size:12px;
+  display:none;
+}
+
+/* PRODUK */
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:20px;
+  padding:20px
+}
+.product{
+  background:#fff;
+  border-radius:6px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1);
+  overflow:hidden
+}
+.product img{width:100%;height:180px;object-fit:cover}
+.product .info{padding:12px}
+.price{color:#ee4d2d;font-weight:bold;margin:6px 0}
+.product button{
+  width:100%;
+  padding:8px;
+  border:none;
+  background:#ee4d2d;
+  color:#fff;
+  border-radius:4px;
+  cursor:pointer
+}
+
+/* POPUP */
+.popup{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6);
+  justify-content:center;
+  align-items:center;
+  z-index:999
+}
+.popup-box{
+  background:#fff;
+  width:360px;
+  border-radius:10px;
+  padding:16px;
+  position:relative
+}
+.popup-box img{
+  width:100%;
+  height:220px;
+  object-fit:cover;
+  border-radius:6px
+}
+.close{position:absolute;right:12px;top:10px;cursor:pointer}
+.qty{display:flex;gap:10px;align-items:center;margin:10px 0}
+.qty button{width:28px;height:28px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{
+  flex:1;
+  padding:8px;
+  border:none;
+  border-radius:4px;
+  cursor:pointer
+}
+.cart{background:#ee4d2d;color:#fff}
+.buy{background:#fb5533;color:#fff}
+.chatBtn{background:#2db2ff;color:#fff}
+
+/* POPUP NOTIF */
+#notif{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#fb5533;
+  color:#fff;
+  padding:12px 16px;
+  border-radius:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+  display:none;
+  z-index:999;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header">
+    <img src="logo.png">
+    <b>AAL TUMBLER STORE</b>
+    <span class="backBtn" onclick="window.location='index.html'">⬅️</span>
+    <input id="searchInput" placeholder="Cari produk">
+    <button>Cari</button>
+    <div class="menu" onclick="chatSeller()">💬 Chat</div>
+    <a href="cart.html" class="menu" style="color:#fff;text-decoration:none">🛒 Keranjang (<span id="cartCount">0</span>)</a>
+    <div class="menu" id="sayaMenu">👤 Saya
+      <span class="badge" id="notifBadge">0</span>
+    </div>
+  </div>
+</header>
+
+<div class="products" id="productList"></div>
+
+<div class="popup" id="popup">
+  <div class="popup-box">
+    <span class="close" onclick="closePopup()">✖</span>
+    <img id="pImg">
+    <h3 id="pName"></h3>
+    <div class="price" id="pPrice"></div>
+    <p id="pDesc" style="font-size:13px;color:#555"></p>
+
+    <div class="qty">
+      <button onclick="changeQty(-1)">-</button>
+      <span id="qty">1</span>
+      <button onclick="changeQty(1)">+</button>
+    </div>
+
+    <b>Total: <span id="total"></span></b>
+
+    <!-- TOMBOL CHAT - KERANJANG - BELI -->
+    <div class="actions">
+      <button class="chatBtn" onclick="chatSeller()">💬 Chat</button>
+      <button class="cart" onclick="addToCart()">🛒 Keranjang</button>
+      <button class="buy" onclick="buyNow()">⚡ Beli Sekarang</button>
+    </div>
+  </div>
+</div>
+
+<div id="notif"></div>
+
+<script>
+// DATA PRODUK
+const products = [
+  {name:'Tumbler Premium', price:75000, img:'img/produk1.jpg', desc:'Tumbler stainless steel'},
+  {name:'Botol Minum Sport', price:65000, img:'img/produk2.jpg', desc:'Botol olahraga ringan'},
+  {name:'Tumbler Travel', price:85000, img:'img/produk3.jpg', desc:'Cocok untuk traveling'},
+  {name:'Botol Anak', price:50000, img:'img/produk4.jpg', desc:'Aman untuk anak'},
+  {name:'Tumbler Kopi', price:90000, img:'img/produk5.jpg', desc:'Menjaga panas kopi'},
+  {name:'Botol BPA Free', price:40000, img:'img/produk6.jpg', desc:'Bebas BPA'},
+  {name:'Tumbler LED', price:120000, img:'img/produk7.jpg', desc:'Indikator suhu'},
+  {name:'Botol Camping', price:95000, img:'img/produk8.jpg', desc:'Kuat & tahan banting'},
+  {name:'Tumbler Stainless', price:80000, img:'img/produk9.jpg', desc:'Anti karat'},
+  {name:'Botol Kantor', price:70000, img:'img/produk10.jpg', desc:'Desain elegan'}
+];
+
+// STATE
+let selectedProduct = null;
+let qty = 1;
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+// RENDER PRODUK
+function render(list){
+  document.getElementById('productList').innerHTML =
+    list.map((p,i)=>`
+      <div class="product">
+        <img src="${p.img}">
+        <div class="info">
+          <div>${p.name}</div>
+          <div class="price">Rp${p.price.toLocaleString('id-ID')}</div>
+          <button onclick="openPopup(${i})">Lihat Detail</button>
+        </div>
+      </div>
+    `).join('');
+}
+render(products);
+
+// POPUP
+const popup = document.getElementById('popup');
+const pImg = document.getElementById('pImg');
+const pName = document.getElementById('pName');
+const pPrice = document.getElementById('pPrice');
+const pDesc = document.getElementById('pDesc');
+const qtySpan = document.getElementById('qty');
+const total = document.getElementById('total');
+const cartCount = document.getElementById('cartCount');
+const searchInput = document.getElementById('searchInput');
+const notifBadge = document.getElementById('notifBadge');
+const sayaMenu = document.getElementById('sayaMenu');
+
+function openPopup(i){
+  selectedProduct = products[i];
+  qty = 1;
+  popup.style.display='flex';
+  pImg.src = selectedProduct.img;
+  pName.innerText = selectedProduct.name;
+  pPrice.innerText = 'Rp'+selectedProduct.price.toLocaleString('id-ID');
+  pDesc.innerText = selectedProduct.desc;
+  qtySpan.innerText = qty;
+  total.innerText = 'Rp'+selectedProduct.price.toLocaleString('id-ID');
+}
+function closePopup(){popup.style.display='none'}
+function changeQty(v){
+  qty = Math.max(1, qty+v);
+  qtySpan.innerText = qty;
+  total.innerText = 'Rp'+(selectedProduct.price*qty).toLocaleString('id-ID');
+}
+
+// KERANJANG
+function addToCart(){
+  const exist = cart.find(i=>i.name===selectedProduct.name);
+  if(exist) exist.qty += qty;
+  else cart.push({...selectedProduct, qty});
+  localStorage.setItem('cart', JSON.stringify(cart));
+  updateCart();
+  showNotification('✅ Produk ditambahkan ke keranjang');
+  closePopup();
+}
+
+function buyNow(){
+  sessionStorage.setItem('checkoutNow', JSON.stringify([{...selectedProduct, qty}]));
+  let badge = parseInt(localStorage.getItem('newOrderBadge')||'0');
+  localStorage.setItem('newOrderBadge', badge+1);
+  window.location = 'checkout.html';
+}
+
+function chatSeller(){
+  alert('Fitur chat penjual sedang dikembangkan 😉');
+}
+
+function updateCart(){
+  cartCount.innerText = cart.reduce((a,b)=>a+b.qty,0);
+}
+updateCart();
+
+// SEARCH REALTIME
+searchInput.addEventListener('input', function(){
+  const key = this.value.toLowerCase();
+  render(products.filter(p=>p.name.toLowerCase().includes(key)));
+});
+
+// NOTIF POPUP
+function showNotification(msg){
+  const notif = document.getElementById('notif');
+  notif.innerText = msg;
+  notif.style.display='block';
+  setTimeout(()=>{notif.style.display='none'},3000);
+}
+
+// BADGE SAYA
+function updateBadge(){
+  let newOrderBadge = parseInt(localStorage.getItem('newOrderBadge')||'0');
+  if(newOrderBadge>0){
+    notifBadge.style.display='inline-block';
+    notifBadge.innerText=newOrderBadge;
+  }else{
+    notifBadge.style.display='none';
+  }
+}
+setInterval(updateBadge,1000);
+
+sayaMenu.addEventListener('click', ()=>{
+  localStorage.setItem('newOrderBadge',0);
+  updateBadge();
+  window.location='saya.html';
+});
+</script>
+</body>
+</html>
